@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Sudarshan Labs · Physics Edition</title>
+  <meta name="description" content="Interactive 3D physics simulations by Sudarshan Vasanthakumar: tunnelling devices, a Bloch sphere and a semiconductor laser, each with tested physics.">
+  <meta name="theme-color" content="#0d1216">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230d1216'/%3E%3Cpath d='M7 22h18M10 22V12h12v10M13 12V8h6v4' fill='none' stroke='%23e2b457' stroke-width='1.6'/%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=Saira+Semi+Condensed:wght@500;600&display=swap">
+  <style>
+    :root {
+      color-scheme: dark;
+      --bench: #0c1115; --card: #11181e; --card-2: #141c23;
+      --line: rgba(233,230,221,.08); --line-gold: rgba(226,180,87,.22);
+      --text: #ece8dd; --muted: #9ba5ae; --faint: #69747e;
+      --gold: #e2b457; --gold-2: #f3d38e;
+      --f-display: "Saira Semi Condensed", "Arial Narrow", system-ui, sans-serif;
+      --f-body: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+      --f-mono: "IBM Plex Mono", ui-monospace, Consolas, monospace;
+      --ease: cubic-bezier(.2,.8,.2,1);
+    }
+    * { box-sizing: border-box; }
+    html { -webkit-text-size-adjust: 100%; }
+    body {
+      margin: 0; min-height: 100vh; color: var(--text); font: 15px/1.6 var(--f-body); -webkit-font-smoothing: antialiased;
+      background-color: var(--bench);
+      background-image:
+        radial-gradient(ellipse 80% 55% at 50% 0%, rgba(40,58,72,.55), transparent 70%),
+        linear-gradient(rgba(150,190,210,.03) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(150,190,210,.03) 1px, transparent 1px);
+      background-size: auto, 40px 40px, 40px 40px;
+    }
+    a { color: inherit; text-decoration: none; }
+    :focus-visible { outline: 2px solid var(--gold); outline-offset: 4px; border-radius: 10px; }
+    .wrap { width: min(1320px, calc(100% - 48px)); margin: 0 auto; }
+
+    /* ---------------------------------------------------------------- top bar */
+    .bar { display: flex; justify-content: space-between; align-items: center; padding: 22px 0; border-bottom: 1px solid var(--line); font: 500 11px/1 var(--f-mono); letter-spacing: .14em; text-transform: uppercase; color: var(--faint); }
+    .mark { display: flex; align-items: center; gap: 10px; color: var(--text); }
+    .mark svg { width: 22px; height: 22px; }
+    .bar a:hover { color: var(--text); }
+
+    /* ---------------------------------------------------------------- header */
+    header { display: grid; grid-template-columns: 1.1fr 1fr; gap: 48px; align-items: end; padding: 56px 0 40px; }
+    .eyebrow { font: 500 11px/1 var(--f-mono); letter-spacing: .16em; text-transform: uppercase; color: var(--gold); }
+    h1 { margin: 14px 0 0; font: 600 clamp(42px, 5.6vw, 72px)/.92 var(--f-display); letter-spacing: .005em; text-transform: uppercase; }
+    h1 span { display: block; margin-top: 8px; font-size: .5em; font-weight: 500; letter-spacing: .08em; color: var(--muted); }
+    .lede { margin: 0; color: var(--muted); font-size: 16.5px; max-width: 46ch; justify-self: end; }
+    .lede b { color: var(--text); font-weight: 500; }
+
+    /* ---------------------------------------------------------------- the row of benches */
+    .row { list-style: none; margin: 0; padding: 0 0 8px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 22px; }
+    .card { --c: var(--gold); position: relative; border-radius: 12px; background: linear-gradient(180deg, var(--card-2), var(--card)); border: 1px solid var(--line); box-shadow: 0 30px 60px -40px rgba(0,0,0,.95); transition: transform .45s var(--ease), border-color .3s, box-shadow .45s var(--ease); }
+    .card::before { content: ''; position: absolute; left: 22px; right: 22px; top: -1px; height: 2px; border-radius: 2px; background: var(--c); opacity: .85; }
+    .card a { display: flex; flex-direction: column; height: 100%; border-radius: inherit; }
+    .shot { position: relative; margin: 10px 10px 0; aspect-ratio: 4 / 3; border-radius: 8px; overflow: hidden; background: #0f151a; }
+    .shot img { width: 100%; height: 100%; object-fit: cover; display: block; filter: saturate(.92) brightness(.94); transition: transform .8s var(--ease), filter .4s; }
+    .shot::after { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, transparent 62%, rgba(12,17,21,.55)); pointer-events: none; }
+    .tag { position: absolute; left: 12px; bottom: 12px; z-index: 1; font: 500 10.5px/1 var(--f-mono); letter-spacing: .12em; text-transform: uppercase; color: var(--text); padding: 6px 8px; border-radius: 4px; background: rgba(12,17,21,.72); border: 1px solid var(--line); backdrop-filter: blur(6px); }
+    .body { display: flex; flex-direction: column; flex: 1; padding: 20px 22px 22px; }
+    .head { display: flex; align-items: baseline; gap: 12px; }
+    .num { font: 500 12px/1 var(--f-mono); color: var(--c); letter-spacing: .06em; }
+    h2 { margin: 0; font: 600 27px/1 var(--f-display); text-transform: uppercase; letter-spacing: .02em; }
+    .sub { margin: 8px 0 0; font: 500 12px/1.5 var(--f-mono); color: var(--muted); }
+    .body p { margin: 14px 0 0; color: #c8c4b9; font-size: 14.5px; }
+    .facts { display: flex; flex-wrap: wrap; gap: 6px; margin: 16px 0 0; padding: 0; list-style: none; }
+    .facts li { font: 500 10.5px/1 var(--f-mono); color: var(--muted); padding: 6px 8px; border-radius: 4px; background: rgba(255,255,255,.025); border: 1px solid var(--line); }
+    .open { margin-top: auto; padding-top: 20px; display: flex; justify-content: space-between; align-items: center; border-top: 1px solid var(--line); margin-inline: -2px; font: 600 12.5px/1 var(--f-display); letter-spacing: .14em; text-transform: uppercase; color: var(--text); }
+    .open .go { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; border: 1px solid var(--line-gold); color: var(--gold-2); transition: background .3s, border-color .3s, transform .3s var(--ease); }
+    .open svg { width: 13px; height: 13px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+    .spacer { height: 18px; }
+
+    .card:hover { transform: translateY(-4px); border-color: color-mix(in srgb, var(--c) 35%, transparent); box-shadow: 0 40px 70px -40px rgba(0,0,0,1); }
+    .card:hover .shot img { transform: scale(1.035); filter: none; }
+    .card:hover .go { background: color-mix(in srgb, var(--c) 16%, transparent); border-color: color-mix(in srgb, var(--c) 60%, transparent); transform: translateX(2px); }
+
+    .tunnel { --c: #e2b457; }
+    .bloch { --c: #5fd0c3; }
+    .laser { --c: #ff5a48; }
+
+    /* ---------------------------------------------------------------- footer */
+    footer { display: flex; justify-content: space-between; gap: 20px; flex-wrap: wrap; margin-top: 40px; padding: 22px 0 40px; border-top: 1px solid var(--line); font: 400 12px/1.6 var(--f-mono); color: var(--faint); }
+    footer a { color: var(--muted); border-bottom: 1px solid var(--line); }
+    footer a:hover { color: var(--text); }
+
+    /* ---------------------------------------------------------------- smaller screens */
+    @media (max-width: 1080px) {
+      header { grid-template-columns: 1fr; gap: 18px; padding: 40px 0 28px; }
+      .lede { justify-self: start; }
+      /* the row becomes a swipeable strip */
+      .row { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: min(82vw, 380px); overflow-x: auto; scroll-snap-type: x mandatory; padding: 4px 24px 18px; margin: 0 -24px; scrollbar-width: none; }
+      .row::-webkit-scrollbar { display: none; }
+      .card { scroll-snap-align: center; }
+    }
+    @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="bar">
+      <span class="mark"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M5 25h22M9 25V13h14v12M13 13V7h6v6" fill="none" stroke="#e2b457" stroke-width="1.6"/></svg>Sudarshan Labs</span>
+      <a href="https://suducodes.github.io/">Sudarshan Vasanthakumar ↗</a>
+    </div>
+
+    <header>
+      <div>
+        <div class="eyebrow">Interactive simulations · 3 benches</div>
+        <h1>Sudarshan Labs <span>Physics Edition</span></h1>
+      </div>
+      <p class="lede">3D simulations of devices and ideas from physics and electronics. Each one runs in the browser with <b>nothing to install</b>, and the physics behind every number is <b>checked against textbook results</b>.</p>
+    </header>
+
+    <main>
+      <ol class="row">
+        <li class="card tunnel">
+          <a href="https://suducodes.github.io/Tunnel-Lab/">
+            <div class="shot"><img src="img/tunnel.jpg" alt="Tunnel Lab: a resonant tunnelling diode cut open to show its barrier and quantum-well layers" width="960" height="720"><span class="tag">Quantum devices</span></div>
+            <div class="body">
+              <div class="head"><span class="num">01</span><h2>Tunnel Lab</h2></div>
+              <div class="sub">Tunnelling diodes, single-electron transistors, quantum dots</div>
+              <p>Electrons that cross barriers they cannot climb, one at a time and only at the right energy. 3D device models, energy landscapes and linked plots.</p>
+              <ul class="facts"><li>RTD · SET · QD</li><li>Transfer matrix</li><li>6 experiments</li></ul>
+              <div class="spacer"></div>
+              <div class="open"><span>Open the bench</span><span class="go"><svg viewBox="0 0 14 14"><path d="M3 7h8M7.5 3.5 11 7l-3.5 3.5"/></svg></span></div>
+            </div>
+          </a>
+        </li>
+        <li class="card bloch">
+          <a href="https://suducodes.github.io/Bloch-Bench/">
+            <div class="shot"><img src="img/bloch.jpg" alt="Bloch Bench: a glass Bloch sphere with brass rings and a state needle" width="960" height="720" loading="lazy"><span class="tag">Quantum information</span></div>
+            <div class="body">
+              <div class="head"><span class="num">02</span><h2>Bloch Bench</h2></div>
+              <div class="sub">One qubit, built as a precision instrument</div>
+              <p>Every quantum gate as a rotation of a brass-and-glass Bloch sphere, with real microwave pulses, T1 and T2 decay, spin echo and measurement.</p>
+              <ul class="facts"><li>Gates · Pulses · Noise</li><li>38 checks</li><li>7 experiments</li></ul>
+              <div class="spacer"></div>
+              <div class="open"><span>Open the bench</span><span class="go"><svg viewBox="0 0 14 14"><path d="M3 7h8M7.5 3.5 11 7l-3.5 3.5"/></svg></span></div>
+            </div>
+          </a>
+        </li>
+        <li class="card laser">
+          <a href="https://suducodes.github.io/Laser-Bench/">
+            <div class="shot"><img src="img/laser.jpg" alt="Laser Bench: a laser diode in its mount sending a red beam through a lens onto a card" width="960" height="720" loading="lazy"><span class="tag">Optoelectronics</span></div>
+            <div class="body">
+              <div class="head"><span class="num">03</span><h2>Laser Bench</h2></div>
+              <div class="sub">A semiconductor laser, from bench to quantum well</div>
+              <p>Open a red laser diode down to its active layer, push the current past threshold and watch an LED-like glow become a laser beam.</p>
+              <ul class="facts"><li>650 nm · 4 devices</li><li>Rate equations</li><li>5 experiments</li></ul>
+              <div class="spacer"></div>
+              <div class="open"><span>Open the bench</span><span class="go"><svg viewBox="0 0 14 14"><path d="M3 7h8M7.5 3.5 11 7l-3.5 3.5"/></svg></span></div>
+            </div>
+          </a>
+        </li>
+      </ol>
+    </main>
+
+    <footer>
+      <span>Made by <a href="https://suducodes.github.io/">Sudarshan Vasanthakumar</a></span>
+      <span>Teaching models · representative parameters, not fitted to any one device</span>
+    </footer>
+  </div>
+</body>
+</html>
